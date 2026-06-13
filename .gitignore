@@ -1,0 +1,25 @@
+# State files the skill writes at runtime. These are the skill's runtime
+# state when installed in a project — do NOT commit them to THIS skill's
+# repo (they belong in the consuming project's repo, gitignored there).
+#
+# When you install /monitor-deploy in a project, the project's .gitignore
+# should include lines like:
+#
+#   .agent/monitor-state.json
+#   .agent/monitor-rollup.md
+#   .agent/monitor-rollup-archive.md
+#   .agent/bug-signatures.json
+#   .agent/issues/auto-*.md
+#   .agent/issues/case-*.md
+#   .agent/issues/anomaly-*.md
+#   .agent/issues/auto-INDEX.md
+#
+# (or whatever paths you configured). The exact patterns are project-specific;
+# this file documents the convention.
+
+# Skill internals
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/

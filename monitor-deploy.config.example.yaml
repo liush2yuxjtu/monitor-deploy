@@ -1,0 +1,81 @@
+# monitor-deploy.config.example.yaml
+#
+# Drop a copy of this file as `monitor-deploy.config.yaml` in the project
+# root, then edit the `log_source` + `reqid_pattern` + `notification` blocks
+# for your project. Everything else is optional with sensible defaults.
+#
+# The skill FAILS FAST if this file is missing — it does NOT silently fall
+# back to any project-specific defaults. This is intentional: the whole
+# point of the generic version is to make the wiring explicit.
+
+# ─── Log source ─────────────────────────────────────────────────────────────
+# Pick ONE of the four types. Each maps to a different way of reading
+# runtime logs.
+#
+# 1) Vercel (uses the Vercel MCP if loaded):
+log_source:
+  type: vercel
+  project_id: null              # falls back to .vercel/project.json:projectId
+  team_id: null                 # falls back to .vercel/project.json:orgId
+  environment: production
+  limit: 100
+
+# 2) Self-hosted Docker / k8s (runs a shell command, parses stdout):
+# log_source:
+#   type: command
+#   cmd: "kubectl logs -n prod -l app=api --since=<lookback> --tail=200"
+#   # The skill will substitute the literal <lookback> with the resolved
+#   # window. If your cmd doesn't include <lookback>, the skill runs it as-is
+#   # and the lookback arg (if any) is your responsibility.
+
+# 3) Logs on disk (skill tracks per-file byte offsets in state):
+# log_source:
+#   type: file_tail
+#   paths:
+#     - ./logs/api.log
+#     - ./logs/worker.log
+#   # State file records `last_offset` per path; new lines per tick are
+#   # processed; lines from before last_seen_ts are skipped even if offset
+#   # moved (so a manual log rotation doesn't replay old errors).
+
+# 4) Pipe from another command (skill reads all of stdin):
+# log_source:
+#   type: stdin
+#   # Usage: cat logs/*.log | /monitor-deploy stdin
+
+# ─── Request ID regex ───────────────────────────────────────────────────────
+# Extracts the (job-type, reqId) pair from each line. Used to bucket lines
+# into per-request jobs for classification.
+#
+# Examples:
+#   Vercel Next.js:   '\[(api|render|generate) ([a-z0-9]{6,12})\]'
+#   Python structlog: '\[([a-z_]+) ([a-f0-9\-]{36})\]'      # UUIDs
+#   Generic 6-char:   '\[(job|task) ([a-z0-9]{6})\]'
+reqid_pattern: '\[(job|api|worker) ([a-z0-9]{6})\]'
+
+# ─── Thresholds ─────────────────────────────────────────────────────────────
+slow_threshold_ms: 30000         # runs longer than this get a case file
+default_lookback: 15m            # for first invocation (no state yet)
+rollup_max_lines: 500            # rotate when exceeded
+
+# ─── Notification ───────────────────────────────────────────────────────────
+notification:
+  enabled: true
+  title: "monitor-deploy: new bug signature"   # customize per project
+  sound: Funk
+
+# ─── Paths ──────────────────────────────────────────────────────────────────
+# All relative to cwd. Override if your project lays out .agent/ differently.
+issues_dir: .agent/issues
+state_file: .agent/monitor-state.json
+rollup_file: .agent/monitor-rollup.md
+
+# ─── Optional: known signatures seed ────────────────────────────────────────
+# If `.agent/bug-signatures.json` doesn't exist on first tick AND this block
+# is non-empty, the skill seeds it with these entries. Most projects should
+# leave this empty and let the team curate the real file by hand.
+#
+# known_signatures_seed:
+#   - id: "sig:known-bad-thing"
+#     pattern: "TypeError: Cannot read property 'foo' of undefined"
+#     memo: "API route handler missing null check on upstream response"

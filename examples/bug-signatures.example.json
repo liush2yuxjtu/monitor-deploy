@@ -1,0 +1,31 @@
+{
+  "_comment": "Example known-bug signatures for /monitor-deploy. Copy this file to .agent/bug-signatures.json in your project and edit the entries to match your actual known-bug patterns. The skill will load whatever's in that file on every tick.",
+
+  "sig:example-timeout": {
+    "first_seen": "2026-06-12T11:00:00Z",
+    "hit_count": 0,
+    "pattern": "context deadline exceeded",
+    "memo": "Upstream service timeout. Check the dependency's p99 latency in the last 1h."
+  },
+
+  "sig:example-rate-limit": {
+    "first_seen": "2026-06-12T13:00:00Z",
+    "hit_count": 0,
+    "pattern": "rate limit exceeded for",
+    "memo": "LLM provider is throttling. Check the upstream quota dashboard; consider adding a backoff in the client."
+  },
+
+  "sig:example-platform-300s": {
+    "first_seen": "2026-06-13T01:20:00Z",
+    "hit_count": 0,
+    "pattern": "Functions: timed out after 300s",
+    "memo": "Hobby plan ceiling on the platform. Either upgrade or split the job into smaller chunks."
+  },
+
+  "sig:example-stream-broken": {
+    "first_seen": "2026-06-13T01:20:00Z",
+    "hit_count": 0,
+    "pattern": "stream ended without done event",
+    "memo": "Worker process exited mid-stream without emitting the terminal event. Usually a downstream consequence of one of the timeout sigs above — check the reqId's phase timings in the rollup."
+  }
+}
